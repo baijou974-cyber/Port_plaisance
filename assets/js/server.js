@@ -6,11 +6,35 @@ const bcrypt = require("bcrypt");
 
 const session = require("express-session");
 
+const swaggerUi = require("swagger-ui-express");
+const swaggerJsDoc = require("swagger-jsdoc");
+
+const swaggerOptions = {
+    definition: {
+        openapi: "3.0.0",
+        info: {
+            title: "API Port de Plaisance Russell",
+            version: "1.0.0",
+            description: "Documentation de l'API du Port de Plaisance Russell"
+        },
+        servers: [
+            {
+                url: "http://localhost:3000"
+            }
+        ]
+    },
+    apis: ["./assets/js/server.js"]
+};
+
+const swaggerDocs = swaggerJsDoc(swaggerOptions);
+
 const app = express();
 
 app.set("view engine", "ejs");
 
 app.use(express.json());
+
+app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
     secret: "port-plaisance-secret",
@@ -22,6 +46,8 @@ app.use(session({
         maxAge: 1000 * 60 * 60
     }
 }));
+
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 const Catway = require("../../models/Catway");
 
@@ -52,8 +78,25 @@ connectDB().then(() => {
 });
 
 app.get("/" , (req, res) => {
-    res.send ("Bienvenue sur le Port de Plaisance Russel");
+    res.render("index");
 });
+
+app.get("/login", (req, res) => {
+    res.render("login");
+});
+
+/**
+ * @swagger
+ * /catways:
+ *   get:
+ *     summary: Récupérer la liste de tous les catways
+ *     tags: [Catways]
+ *     responses:
+ *       200:
+ *         description: Liste des catways récupérée avec succès
+ *       500:
+ *         description: Erreur lors de la récupération des catways
+ */
 
 app.get("/catways", async (req, res) => {
     try {
@@ -73,6 +116,28 @@ app.get("/catways", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /catways/{id}:
+ *   get:
+ *     summary: Récupérer un catway par son numéro
+ *     tags: [Catways]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *     responses:
+ *       200:
+ *         description: Catway récupéré avec succès
+ *       404:
+ *         description: Catway introuvable
+ *       500:
+ *         description: Erreur lors de la récupération du catway
+ */
 
 app.get("/catways/:id", async (req, res) => {
     try {
@@ -97,6 +162,40 @@ app.get("/catways/:id", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /catways:
+ *   post:
+ *     summary: Ajouter un nouveau catway
+ *     tags: [Catways]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - catwayNumber
+ *               - catwayType
+ *               - catwayState
+ *             properties:
+ *               catwayNumber:
+ *                 type: integer
+ *                 example: 25
+ *               catwayType:
+ *                 type: string
+ *                 enum: [long, short]
+ *                 example: long
+ *               catwayState:
+ *                 type: string
+ *                 example: Disponible
+ *     responses:
+ *       201:
+ *         description: Catway créé avec succès
+ *       500:
+ *         description: Erreur lors de la création du catway
+ */
+
 app.post("/catways", async (req, res) => {
     try {
         const newCatway = new Catway({
@@ -118,6 +217,26 @@ app.post("/catways", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /catways/{id}/reservations:
+ *   get:
+ *     summary: Récupérer toutes les réservations d'un catway
+ *     tags: [Reservations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *     responses:
+ *       200:
+ *         description: Liste des réservations récupérée avec succès
+ *       500:
+ *         description: Erreur lors de la récupération des réservations
+ */
+
 app.get("/catways/:id/reservations", async (req, res) => {
     try {
         const catwayNumber = Number(req.params.id);
@@ -136,6 +255,34 @@ app.get("/catways/:id/reservations", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /catway/{id}/reservations/{idReservation}:
+ *   get:
+ *     summary: Récupérer une réservation précise
+ *     tags: [Reservations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *       - in: path
+ *         name: idReservation
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Identifiant de la réservation
+ *     responses:
+ *       200:
+ *         description: Réservation récupérée avec succès
+ *       404:
+ *         description: Réservation introuvable
+ *       500:
+ *         description: Erreur lors de la récupération de la réservation
+ */
 
 app.get("/catway/:id/reservations/:idReservation", async (req, res) => {
     try {
@@ -161,6 +308,50 @@ app.get("/catway/:id/reservations/:idReservation", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /catways/{id}/reservations:
+ *   post:
+ *     summary: Créer une réservation pour un catway
+ *     tags: [Reservations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - clientName
+ *               - boatName
+ *               - startDate
+ *               - endDate
+ *             properties:
+ *               clientName:
+ *                 type: string
+ *                 example: Jean Dupont
+ *               boatName:
+ *                 type: string
+ *                 example: Le Neptune
+ *               startDate:
+ *                 type: string
+ *                 example: "2026-12-10"
+ *               endDate:
+ *                 type: string
+ *                 example: "2026-12-15"
+ *     responses:
+ *       201:
+ *         description: Réservation créée avec succès
+ *       500:
+ *         description: Erreur lors de la création de la réservation
+ */
+
 app.post("/catways/:id/reservations", async (req, res) => {
     try {
         const newReservation = new Reservation({
@@ -183,6 +374,40 @@ app.post("/catways/:id/reservations", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /catways/{id}:
+ *   put:
+ *     summary: Modifier l'état d'un catway
+ *     tags: [Catways]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway à modifier
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - catwayState
+ *             properties:
+ *               catwayState:
+ *                 type: string
+ *                 example: En maintenance
+ *     responses:
+ *       200:
+ *         description: État du catway modifié avec succès
+ *       404:
+ *         description: Catway introuvable
+ *       500:
+ *         description: Erreur lors de la modification du catway
+ */
 
 app.put("/catways/:id", async (req, res) => {
     try {
@@ -209,6 +434,28 @@ app.put("/catways/:id", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /catways/{id}:
+ *   delete:
+ *     summary: Supprimer un catway
+ *     tags: [Catways]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway à supprimer
+ *     responses:
+ *       200:
+ *         description: Catway supprimé avec succès
+ *       404:
+ *         description: Catway introuvable
+ *       500:
+ *         description: Erreur lors de la suppression du catway
+ */
+
 app.delete("/catways/:id", async (req, res) => {
     try {
         const catway = await Catway.findOneAndDelete({
@@ -233,6 +480,53 @@ app.delete("/catways/:id", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /catway/{id}/reservations/{idReservation}:
+ *   put:
+ *     summary: Modifier une réservation
+ *     tags: [Reservations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *       - in: path
+ *         name: idReservation
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Identifiant de la réservation
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               clientName:
+ *                 type: string
+ *                 example: Jean Dupont
+ *               boatName:
+ *                 type: string
+ *                 example: Le Neptune
+ *               startDate:
+ *                 type: string
+ *                 example: "2026-12-10"
+ *               endDate:
+ *                 type: string
+ *                 example: "2026-12-15"
+ *     responses:
+ *       200:
+ *         description: Réservation modifiée avec succès
+ *       404:
+ *         description: Réservation introuvable
+ *       500:
+ *         description: Erreur lors de la modification de la réservation
+ */
 
 app.put("/catway/:id/reservations/:idReservation", async (req, res) => {
     try {
@@ -400,10 +694,7 @@ app.post("/login", async (req, res) => {
             email: user.email
         };
 
-        res.json({
-            message: "Connexion réussie",
-            user: req.session.user
-        });
+        res.redirect("/dashboard");
 
     }    catch (error) {
         console.error(error);
@@ -411,6 +702,16 @@ app.post("/login", async (req, res) => {
             message: "Erreur lors de la connexion"
         });
     }
+});
+
+app.get("/dashboard", (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    res.render("dashboard", {
+        user: req.session.user
+    });
 });
 
 app.get("/logout", (req, res) => {
@@ -423,9 +724,7 @@ app.get("/logout", (req, res) => {
 
         res.clearCookie("connect.sid");
 
-        res.json({
-            message: "Déconnexion réussie"
-        });
+        res.redirect("/");
     });
 });
 
