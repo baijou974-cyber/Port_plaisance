@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des catways</title>
+</head>
+<body>
+    <h1>Gestion des catways</h1>
+    <a href="/dashboard">Retour au tableau de bord</a>
+    <h2>Ajouter un catway</h2>
+    <form action="/catways-page" method="POST">
+        <label>Numéro du catway :</label>
+        <input type="number" name="catwayNumber" required>
+        <label>Type :</label>
+        <select name="catwayType" required>
+            <option value="long">Long</option>
+            <option value="short">Short</option>
+        </select>
+        <label>État :</label>
+        <input type="text" name="catwayState" required>
+        <button type="submit">Ajouter</button>
+    </form>
+    <h2>Liste des catways</h2>
+    <% if (catways.length > 0) { %>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Numéro</th>
+                <th>Type</th>
+                <th>État</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% catways.forEach(catway => { %>
+                <tr>
+                    <td><%= catway.catwayNumber %></td>
+                    <td><%= catway.catwayType %></td>
+                    <td><%= catway.catwayState %></td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+<% } else { %>
+    <p>Aucun catway enregistré.</p>
+<% } %>
+</body>
+</html>

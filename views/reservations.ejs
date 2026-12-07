@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des réservations</title>
+</head>
+<body>
+    <h1>Gestion des réservations</h1>
+    <a href="/dashboard">Retour au tableau de bord</a>
+    <h2>Liste des réservations</h2>
+<% if (reservations.length > 0) { %>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Numéro du catway</th>
+                <th>Nom du client</th>
+                <th>Nom du bateau</th>
+                <th>Date de début</th>
+                <th>Date de fin</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% reservations.forEach(reservation => { %>
+                <tr>
+                    <td><%= reservation.catwayNumber %></td>
+                    <td><%= reservation.clientName %></td>
+                    <td><%= reservation.boatName %></td>
+                    <td><%= new Date(reservation.startDate).toLocaleDateString("fr-FR") %></td>
+                    <td><%= new Date(reservation.endDate).toLocaleDateString("fr-FR") %></td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+<% } else { %>
+    <p>Aucune réservation enregistrée.</p>
+<% } %>
+    <h2>Liste des réservations</h2>
+</body>
+</html>

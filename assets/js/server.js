@@ -466,7 +466,7 @@ app.delete("/catways/:id", async (req, res) => {
             return res.status(404).json({
                 message: "Catway introuvable"
             });
-        }
+        } 
 
         res.json({
             message: "Catway supprimé avec succès"
@@ -561,9 +561,76 @@ app.put("/catway/:id/reservations/:idReservation", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /catway/{id}/reservations/{idReservation}:
+ *   delete:
+ *     summary: Supprimer une réservation
+ *     tags: [Reservations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Numéro du catway
+ *       - in: path
+ *         name: idReservation
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Identifiant de la réservation
+ *     responses:
+ *       200:
+ *         description: Réservation supprimée avec succès
+ *       404:
+ *         description: Réservation introuvable
+ *       500:
+ *         description: Erreur lors de la suppression de la réservation
+ */
+
+app.delete("/catway/:id/reservations/:idReservation", async (req, res) => {
+    try {
+        const reservation = await Reservation.findOneAndDelete({
+            _id: req.params.idReservation,
+            catwayNumber: Number(req.params.id)
+        });
+
+        if (!reservation) {
+            return res.status(404).json({
+                message: "Réservation introuvable"
+            });
+        }
+
+        res.json({
+            message: "Réservation supprimée avec succès"
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: "Erreur lors de la suppression de la réservation"
+        });
+    }
+});
+
+/**
+ * @swagger
+ * /users:
+ *   get:
+ *     summary: Récupérer la liste de tous les utilisateurs
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: Liste des utilisateurs récupérée avec succès
+ *       500:
+ *         description: Erreur lors de la récupération des utilisateurs
+ */
+
 app.get("/users", async (req, res) => {
     try {
-        const users = await User.find();
+        const users = await User.find().select("-password");
         res.json(users);
     } catch (error) {
         console.error(error);
@@ -573,11 +640,33 @@ app.get("/users", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /users/{email}:
+ *   get:
+ *     summary: Récupérer un utilisateur par son adresse e-mail
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: email
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Adresse e-mail de l'utilisateur
+ *     responses:
+ *       200:
+ *         description: Utilisateur récupéré avec succès
+ *       404:
+ *         description: Utilisateur introuvable
+ *       500:
+ *         description: Erreur lors de la récupération de l'utilisateur
+ */
+
 app.get("/users/:email", async (req, res) => {
     try {
         const user = await User.findOne({
             email: req.params.email
-        });
+            }).select("-password");
 
         if (!user) {
             return res.status(404).json({
@@ -594,6 +683,40 @@ app.get("/users/:email", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /users:
+ *   post:
+ *     summary: Créer un nouvel utilisateur
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - username
+ *               - email
+ *               - password
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 example: Jean Dupont
+ *               email:
+ *                 type: string
+ *                 example: jean@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: Exemple123!
+ *     responses:
+ *       201:
+ *         description: Utilisateur créé avec succès
+ *       500:
+ *         description: Erreur lors de la création de l'utilisateur
+ */
 
 app.post("/users", async (req, res) => {
     try {
@@ -615,15 +738,56 @@ app.post("/users", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /users/{email}:
+ *   put:
+ *     summary: Modifier un utilisateur
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: email
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Adresse e-mail de l'utilisateur à modifier
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 example: Jean Dupont
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: NouveauMotDePasse123!
+ *     responses:
+ *       200:
+ *         description: Utilisateur modifié avec succès
+ *       404:
+ *         description: Utilisateur introuvable
+ *       500:
+ *         description: Erreur lors de la modification de l'utilisateur
+ */
+
 app.put("/users/:email", async (req, res) => {
     try {
+        const updates = {
+            username: req.body.username
+        };
+
+        if (req.body.password) {
+            updates.password = await bcrypt.hash(req.body.password, 10);
+        }
+
         const user = await User.findOneAndUpdate(
             { email: req.params.email },
-            {
-                username: req.body.username,
-                password: await bcrypt.hash(req.body.password, 10)
-            },
-            { new: true, runValidators: true }
+            updates,
+            { new: true, runValidators: true, projection: { password: 0 } }
         );
 
         if (!user) {
@@ -641,6 +805,28 @@ app.put("/users/:email", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /users/{email}:
+ *   delete:
+ *     summary: Supprimer un utilisateur
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: email
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Adresse e-mail de l'utilisateur à supprimer
+ *     responses:
+ *       200:
+ *         description: Utilisateur supprimé avec succès
+ *       404:
+ *         description: Utilisateur introuvable
+ *       500:
+ *         description: Erreur lors de la suppression de l'utilisateur
+ */
 
 app.delete("/users/:email", async (req, res) => {
     try {
@@ -665,6 +851,38 @@ app.delete("/users/:email", async (req, res) => {
         });
     }
 });
+
+/**
+ * @swagger
+ * /login:
+ *   post:
+ *     summary: Connecter un utilisateur
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 example: jean@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: Exemple123!
+ *     responses:
+ *       302:
+ *         description: Connexion réussie, redirection vers le tableau de bord
+ *       401:
+ *         description: Identifiants incorrects
+ *       500:
+ *         description: Erreur lors de la connexion
+ */
 
 app.post("/login", async (req, res) => {
     try {
@@ -704,15 +922,97 @@ app.post("/login", async (req, res) => {
     }
 });
 
-app.get("/dashboard", (req, res) => {
+app.get("/dashboard", async (req, res) => {
     if (!req.session.user) {
         return res.redirect("/login");
     }
 
-    res.render("dashboard", {
-        user: req.session.user
-    });
+    try {
+        const today = new Date();
+
+        const reservations = await Reservation.find();
+
+        res.render("dashboard", {
+            user: req.session.user,
+            reservations: reservations
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors du chargement du tableau de bord");
+    }
 });
+
+app.get("/catways-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const catways = await Catway.find();
+
+        res.render("catways", {
+            catways: catways
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors du chargement des catways");
+    }
+});
+
+app.post("/catways-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const newCatway = new Catway({
+            catwayNumber: req.body.catwayNumber,
+            catwayType: req.body.catwayType,
+            catwayState: req.body.catwayState
+        });
+
+        await newCatway.save();
+
+        res.redirect("/catways-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de l'ajout du catway");
+    }
+});
+
+app.get("/reservations-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const reservations = await Reservation.find();
+
+        res.render("reservations", {
+            reservations: reservations
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors du chargement des réservations");
+    }
+});
+
+/**
+ * @swagger
+ * /logout:
+ *   get:
+ *     summary: Déconnecter l'utilisateur
+ *     tags: [Authentification]
+ *     responses:
+ *       302:
+ *         description: Déconnexion réussie, redirection vers la page d'accueil
+ *       500:
+ *         description: Erreur lors de la déconnexion
+ */
 
 app.get("/logout", (req, res) => {
     req.session.destroy((error) => {
