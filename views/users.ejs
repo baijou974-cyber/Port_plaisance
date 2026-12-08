@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des utilisateurs</title>
+</head>
+<body>
+    <h1>Gestion des utilisateurs</h1>
+    <h2>Ajouter un utilisateur</h2>
+    <form action="/users-page" method="POST">
+        <label>Nom d'utilisateur :</label>
+        <input type="text" name="username" required>
+        <label>Email :</label>
+        <input type="email" name="email" required>
+        <label>Mot de passe :</label>
+        <input type="password" name="password" minlength="8" required>
+        <button type="submit">Ajouter</button>
+    </form>
+    <a href="/dashboard">Retour au tableau de bord</a>
+    <h2>Liste des utilisateurs</h2>
+<% if (users.length > 0) { %>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Nom d'utilisateur</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% users.forEach(user => { %>
+                <tr>
+                    <td><%= user.username %></td>
+                    <td><%= user.email %></td>
+                    <td>
+                        <form action="/users-page/<%= user._id %>/update" method="POST">
+                            <label>Nom d'utilisateur :</label>
+                            <input type="text" name="username" value="<%= user.username %>" required>
+                            <label>Nouveau mot de passe :</label>
+                            <input type="password" name="password" minlength="8">
+                            <button type="submit">Modifier</button>
+                        </form>
+                        <form action="/users-page/<%= user._id %>/delete" method="POST">
+                            <button type="submit">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+<% } else { %>
+    <p>Aucun utilisateur enregistré.</p>
+<% } %>
+</body>
+</html>

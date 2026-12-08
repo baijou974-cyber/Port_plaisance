@@ -29,17 +29,30 @@
                 <th>Numéro</th>
                 <th>Type</th>
                 <th>État</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
-            <% catways.forEach(catway => { %>
-                <tr>
-                    <td><%= catway.catwayNumber %></td>
-                    <td><%= catway.catwayType %></td>
-                    <td><%= catway.catwayState %></td>
-                </tr>
-            <% }); %>
-        </tbody>
+    <% catways.forEach(catway => { %>
+        <tr>
+            <td><%= catway.catwayNumber %></td>
+            <td><%= catway.catwayType %></td>
+            <td><%= catway.catwayState %></td>
+
+            <td>
+                <form action="/catways-page/<%= catway.catwayNumber %>/update" method="POST">
+                    <label>Nouvel état :</label>
+                    <input type="text" name="catwayState" value="<%= catway.catwayState %>" required>
+                    <button type="submit">Modifier</button>
+                </form>
+
+                <form action="/catways-page/<%= catway.catwayNumber %>/delete" method="POST">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+<% }); %>
+            </tbody>
     </table>
 <% } else { %>
     <p>Aucun catway enregistré.</p>

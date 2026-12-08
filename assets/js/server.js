@@ -983,6 +983,44 @@ app.post("/catways-page", async (req, res) => {
     }
 });
 
+app.post("/catways-page/:id/update", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        await Catway.findOneAndUpdate(
+            { catwayNumber: req.params.id },
+            { catwayState: req.body.catwayState },
+            { new: true, runValidators: true }
+        );
+
+        res.redirect("/catways-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la modification du catway");
+    }
+});
+
+app.post("/catways-page/:id/delete", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        await Catway.findOneAndDelete({
+            catwayNumber: req.params.id
+        });
+
+        res.redirect("/catways-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la suppression du catway");
+    }
+});
+
 app.get("/reservations-page", async (req, res) => {
     if (!req.session.user) {
         return res.redirect("/login");
@@ -998,6 +1036,161 @@ app.get("/reservations-page", async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).send("Erreur lors du chargement des réservations");
+    }
+});
+
+app.get("/users-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const users = await User.find().select("-password");
+
+        res.render("users", {
+            users: users
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors du chargement des utilisateurs");
+    }
+});
+
+app.post("/users-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const hashedPassword = await bcrypt.hash(req.body.password, 10);
+
+        const newUser = new User({
+            username: req.body.username,
+            email: req.body.email,
+            password: hashedPassword
+        });
+
+        await newUser.save();
+
+        res.redirect("/users-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de l'ajout de l'utilisateur");
+    }
+});
+
+app.post("/users-page/:id/update", async (req, res) => {
+    if (!req.session.user) return res.redirect("/login");
+
+    try {
+        const updates = {
+            username: req.body.username
+        };
+
+        // On modifie le mot de passe uniquement s'il est renseigné
+        if (req.body.password) {
+            updates.password = await bcrypt.hash(req.body.password, 10);
+        }
+
+        await User.findByIdAndUpdate(
+            req.params.id,
+            updates,
+            { new: true, runValidators: true }
+        );
+
+        res.redirect("/users-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la modification de l'utilisateur");
+    }
+});
+
+app.post("/users-page/:id/delete", async (req, res) => {
+    if (!req.session.user) return res.redirect("/login");
+
+    try {
+        const userToDelete = await User.findById(req.params.id);
+
+        if (!userToDelete) {
+            return res.status(404).send("Utilisateur introuvable");
+        }
+
+        // Empêcher la suppression de son propre compte
+        if (userToDelete.email === req.session.user.email) {
+            return res.status(403).send("Tu ne peux pas supprimer ton propre compte");
+        }
+
+        await User.findByIdAndDelete(req.params.id);
+
+        res.redirect("/users-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la suppression de l'utilisateur");
+    }
+});
+
+app.post("/reservations-page", async (req, res) => {
+    if (!req.session.user) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const newReservation = new Reservation({
+            catwayNumber: req.body.catwayNumber,
+            clientName: req.body.clientName,
+            boatName: req.body.boatName,
+            startDate: req.body.startDate,
+            endDate: req.body.endDate
+        });
+
+        await newReservation.save();
+
+        res.redirect("/reservations-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de l'ajout de la réservation");
+    }
+});
+
+app.post("/reservations-page/:id/update", async (req, res) => {
+    if (!req.session.user) return res.redirect("/login");
+
+    try {
+        await Reservation.findByIdAndUpdate(
+            req.params.id,
+            {
+                clientName: req.body.clientName,
+                boatName: req.body.boatName,
+                startDate: req.body.startDate,
+                endDate: req.body.endDate
+            },
+            { new: true, runValidators: true }
+        );
+
+        res.redirect("/reservations-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la modification de la réservation");
+    }
+});
+
+app.post("/reservations-page/:id/delete", async (req, res) => {
+    if (!req.session.user) return res.redirect("/login");
+
+    try {
+        await Reservation.findByIdAndDelete(req.params.id);
+
+        res.redirect("/reservations-page");
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Erreur lors de la suppression de la réservation");
     }
 });
 

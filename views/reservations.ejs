@@ -8,6 +8,20 @@
 <body>
     <h1>Gestion des réservations</h1>
     <a href="/dashboard">Retour au tableau de bord</a>
+    <h2>Ajouter une réservation</h2>
+    <form action="/reservations-page" method="POST">
+        <label>Numéro du catway :</label>
+        <input type="number" name="catwayNumber" required>
+        <label>Nom du client :</label>
+        <input type="text" name="clientName" required>
+        <label>Nom du bateau :</label>
+        <input type="text" name="boatName" required>
+        <label>Date de début :</label>
+        <input type="date" name="startDate" required>
+        <label>Date de fin :</label>
+        <input type="date" name="endDate" required>
+        <button type="submit">Ajouter</button>
+    </form>
     <h2>Liste des réservations</h2>
 <% if (reservations.length > 0) { %>
     <table border="1">
@@ -18,6 +32,7 @@
                 <th>Nom du bateau</th>
                 <th>Date de début</th>
                 <th>Date de fin</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -28,6 +43,22 @@
                     <td><%= reservation.boatName %></td>
                     <td><%= new Date(reservation.startDate).toLocaleDateString("fr-FR") %></td>
                     <td><%= new Date(reservation.endDate).toLocaleDateString("fr-FR") %></td>
+                    <td>
+                        <form action="/reservations-page/<%= reservation._id %>/update" method="POST">
+                            <label>Nom du client :</label>
+                            <input type="text" name="clientName" value="<%= reservation.clientName %>" required>
+                            <label>Nom du bateau :</label>
+                            <input type="text" name="boatName" value="<%= reservation.boatName %>" required>
+                            <label>Date de début :</label>
+                            <input type="date" name="startDate" value="<%= new Date(reservation.startDate).toISOString().split('T')[0] %>" required>
+                            <label>Date de fin :</label>
+                            <input type="date" name="endDate" value="<%= new Date(reservation.endDate).toISOString().split('T')[0] %>" required>
+                            <button type="submit">Modifier</button>
+                        </form>
+                        <form action="/reservations-page/<%= reservation._id %>/delete" method="POST">
+                            <button type="submit">Supprimer la réservation de <%= reservation.clientName %></button>
+                        </form>
+                    </td
                 </tr>
             <% }); %>
         </tbody>
@@ -35,6 +66,5 @@
 <% } else { %>
     <p>Aucune réservation enregistrée.</p>
 <% } %>
-    <h2>Liste des réservations</h2>
 </body>
 </html>
