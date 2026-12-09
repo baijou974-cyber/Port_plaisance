@@ -75,10 +75,6 @@ const importReservations = async () => {
     }
 };
 
-connectDB().then(() => {
-    importReservations();
-});
-
 app.get("/" , (req, res) => {
     res.render("index");
 });
@@ -1234,7 +1230,9 @@ app.get("/logout", (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 connectDB()
-    .then(() => {
+    .then(async () => {
+        await importReservations();
+
         app.listen(PORT, () => {
             console.log(`Serveur lancé sur le port ${PORT}`);
         });
