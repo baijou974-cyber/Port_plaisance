@@ -116,9 +116,10 @@ app.get("/catways", async (req, res) => {
     } catch (error) {
         console.error("Erreur MongoDB :", error);
 
-        res.status(500).json({
-            message: "Erreur lors de la récupération des catways"
-        });
+       res.status(500).json({
+        message: "Erreur lors de la récupération des catways",
+        erreur: error.message
+});
     }
 });
 
