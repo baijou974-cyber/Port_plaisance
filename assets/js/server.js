@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 
 const connectDB = require("../../config/database");
@@ -37,7 +39,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
-    secret: "port-plaisance-secret",
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -101,6 +103,9 @@ app.get("/login", (req, res) => {
 app.get("/catways", async (req, res) => {
     try {
         console.log("Route MongoDB appelée");
+
+        console.log("Base utilisée :", Catway.db.name);
+        console.log("Collection utilisée :", Catway.collection.name);
 
         const catways = await Catway.find();
 
@@ -1221,7 +1226,9 @@ app.get("/logout", (req, res) => {
     });
 });
 
-app.listen(3000, () => {
-    console.log("Serveur démarré sur le port 3000");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Serveur lancé sur le port ${PORT}`);
 });
 
