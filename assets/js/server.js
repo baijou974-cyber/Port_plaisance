@@ -100,6 +100,10 @@ app.get("/login", (req, res) => {
  *         description: Erreur lors de la récupération des catways
  */
 
+app.get("/test", (req, res) => {
+    res.send("Le serveur fonctionne !");
+});
+
 app.get("/catways", async (req, res) => {
     try {
         console.log("Route MongoDB appelée");
