@@ -63,9 +63,6 @@ const importReservations = async () => {
     try {
         const count = await Reservation.countDocuments();
 
-        console.log("Réservations déjà présentes :", count);
-        console.log("Réservations dans le fichier :", reservations.length);
-
         if (count === 0) {
             await Reservation.insertMany(reservations);
             console.log("Réservations importées avec succès !");
@@ -96,20 +93,10 @@ app.get("/login", (req, res) => {
  *         description: Erreur lors de la récupération des catways
  */
 
-app.get("/test", (req, res) => {
-    res.send("Le serveur fonctionne !");
-});
-
 app.get("/catways", async (req, res) => {
     try {
-        console.log("Route MongoDB appelée");
-
-        console.log("Base utilisée :", Catway.db.name);
-        console.log("Collection utilisée :", Catway.collection.name);
-
+        
         const catways = await Catway.find();
-
-        console.log("Nombre de catways :", catways.length);
 
         res.json(catways);
 
